@@ -1,0 +1,95 @@
+versi stash:
+
+#!/bin/bash
+git fetch origin main
+KOTOR=$(git status --porcelain)
+BARU=$(git log --oneline main..origin/main)
+
+if [ -n "$BARU" ]; then
+    echo "SERVER ADA YANG BARU..."
+
+    # KASUS KOTOR -> PAKAI KODE LU TADI
+    if [ -n "$KOTOR" ]; then
+        echo "MEJA KOTOR, STASH DULU..."
+        git stash push -m "titip sementara sebelum pull"
+        git pull origin main
+
+        echo ""
+        echo "PULL SELESAI. MAU BALIKIN TITIPAN GAK?"
+        echo "1 = Balikin (git stash pop) - editan lu balik lagi"
+        echo "2 = Buang (git stash drop) - editan lu dibuang, pakai versi server"
+        read -p "Pilih 1 atau 2: " PILIH
+
+        if [ "$PILIH" = "2" ]; then
+            git stash drop
+            echo "TITIPAN DIBUANG, PAKAI VERSI SERVER..."
+        else
+            git stash pop
+            echo "TITIPAN DIBALIKIN, EDITAN LU UDAH NYATU SAMA SERVER..."
+        fi
+
+    # KASUS BERSIH -> LANGSUNG PULL, GAK PERLU PILIH- PILIH
+    else
+        echo "MEJA BERSIH, LANGSUNG PULL..."
+        git pull origin main
+    fi
+
+else
+    echo "SERVER GAK ADA YANG BARU, SKIP PULL..."
+    git add .
+    read -p "Pesan commit: " PESAN
+    if [ -z "$PESAN" ]; then PESAN="update"; fi
+    git commit -m "$PESAN"
+    git push origin main
+fi
+
+--------------------------------------------
+versi commit:
+
+#!/bin/bash
+echo "=== 1. FETCH ==="
+git fetch origin main
+
+echo "=== 2. CEK MEJA LU KOTOR APA BERSIH? ==="
+# --porcelain = versi pendek buat dibaca script
+KOTOR=$(git status --porcelain)
+
+if [ -n "$KOTOR" ]; then
+    echo "MEJA LU KOTOR BRO, ADA FILE BELUM BERES:"
+    echo "$KOTOR"
+    echo ""
+else
+    echo "MEJA LU BERSIH, AMAN..."
+fi
+
+echo ""
+echo "=== 3. CEK SERVER ADA YANG BARU GAK? ==="
+BARU=$(git log --oneline main..origin/main)
+
+if [ -n "$BARU" ]; then
+    echo "SERVER ADA YANG BARU:"
+    echo "$BARU"
+    echo ""
+
+    # INI KUNCINYA BRO
+    if [ -n "$KOTOR" ]; then
+        echo "MEJA KOTOR + SERVER ADA BARU -> STASH DULU BIAR PULL GAK ERROR..."
+        git stash push -m "titip sementara sebelum pull"
+        git pull origin main
+        echo "BALIKIN TITIPAN..."
+        git stash pop
+    else
+        echo "MEJA BERSIH -> LANGSUNG PULL..."
+        git pull origin main
+    fi
+else
+    echo "SERVER GAK ADA YANG BARU, SKIP PULL..."
+fi
+
+echo ""
+echo "=== 4. ADD + COMMIT + PUSH ==="
+git add .
+read -p "Pesan commit: " PESAN
+if [ -z "$PESAN" ]; then PESAN="update"; fi
+git commit -m "$PESAN"
+--------------------------

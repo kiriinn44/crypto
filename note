@@ -1,0 +1,52 @@
+cd ~/api-bot/
+cp index.js index.js_$(date +%d%m%Y_%H%M-%S).bak
+cp public/index.html index.html_$(date +%d%m%Y_%H%M-%S).bak
+cp multi-x.js multi-x.js_$(date +%d%m%Y_%H%M-%S).bak
+
+-backup
+mkdir -p backup && for f in *.*; do [ -f "$f" ] && cp -v "$f" "backup/${f}.$(date +%d%m%Y_%H%M-%S).bak"; done 2>/dev/null && ls -lh backup/
+#diluar folder
+mkdir -p public/backup && for f in public/*.*; do [ -f "$f" ] && cp -v "$f" "public/backup/$(basename $f).$(date +%d%m%Y_%H%M-%S).bak"; done 2>/dev/null && ls -lh public/backup/
+cp index.js index.js_$(date +%d%m%Y_%H%M-%S).bak
+-restore
+for f in backup/*.bak; do ori=$(basename "$f" | sed 's/\.[0-9]\{8\}_[0-9-]*\.bak$//; s/\.bak$//'); cp -v "$f" "$ori"; done 2>/dev/null && ls -lh
+------------------------------------------------------------
+copy dan restore
+Rumus gampang inget bro:Backup: cp FILE ASLI -> FILE BACKUP
+cp index.html backup/Restore: cp FILE BACKUP -> FILE ASLI
+cp backup/index.html_xxx.bak index.html
+-ls -lt backup/ | head
+-Misal mau restore yang paling baru:
+# liat dulu file terbaru
+ls -lt backup/index.html* | head -n 1
+# restore - tinggal balik cp nya
+cp backup/index.html_20241020_150245.bak index.html
+# atau kalo mau aman, pake yang terbaru otomatis:
+cp $(ls -t backup/index.html*.bak | head -n 1) index.html
+------------------------------------------------------------
+cd C:\saham-scraper
+pm2 stop saham
+pm2 start scraper-saham-idx.py --name saham --interpreter python
+pm2 save
+pm2 list
+pm2 logs saham
+pm2 list
+pm2 restart saham
+pm2-startup install
+------------------------------------
+cd C:\api-bot
+pm2 stop suwegi
+pm2 delete suwegi
+pm2 flush
+pm2 start index.js --name suwegi
+pm2 save
+pm2 list
+pm2 logs suwegi
+
+pm2 start /home/ryn/api-bot/index.js --name api-suwegi --cwd /home/ryn/api-bot
+pm2 restart api-suwegi --update-env
+pm2 startup -u ryn --hp /home/ryn 2>/dev/null
+systemctl is-enabled pm2-ryn
+npm list --depth=0
+------------------------------------------------------------
+watch -n 1 'curl -s "https://api.bybit.com/v5/market/orderbook?category=linear&symbol=BTCUSDT&limit=1" | jq .result'

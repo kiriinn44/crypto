@@ -1,0 +1,26 @@
+# Backup sampah
+public/backup/
+backup/
+*.bak
+*.backup
+bash
+# Node
+node_modules/
+npm-debug.log
+
+# Env & secret
+.env
+.env.local
+bash
+# Binary
+cloudflared
+cloudflared.exe
+*.exe
+
+# Logs
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

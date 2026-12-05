@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SUWEGI V85 FIX INDODAX - BINARY 4ms 68/68 - DEBUG DULU</title>
+<script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
+<script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}body{background:#0a0e14;color:#c8d6e5;font-family:monospace;font-size:13px;overflow:hidden}
+#layout{display:flex;height:100vh}#main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#header{height:52px;background:#0d1117;border-bottom:1px solid #1e293b;display:flex;align-items:center;padding:0 10px;gap:8px;flex-wrap:wrap;flex-shrink:0}
+select,button{background:#0f172a;color:#94a3b8;border:1px solid #1e293b;border-radius:6px;padding:5px 10px;font-size:11px;cursor:pointer;font-weight:700}
+button.active{background:#1e293b;color:#fbbf24}
+button#binaryBtn{background:#fbbf24;color:#000;border:1px solid #222;padding:4px 8px;font-weight:800}
+button#binaryBtn.json{background:#222!important;color:#fff!important}
+#price{font-size:18px;font-weight:900;color:#fbbf24}
+#countdown,#utcLabel,#wibLabel{font-size:11px;color:#94a3b8;padding:3px 10px;background:#0f172a;border-radius:4px;border:1px solid #1e293b;font-weight:700}
+#sessionBar{height:30px;background:#0d1117;border-bottom:1px solid #1e293b;display:flex;align-items:center;gap:10px;padding:0 12px;flex-shrink:0;overflow-x:auto;white-space:nowrap}
+.sess{font-size:11px;font-weight:800;padding:4px 10px;border-radius:12px;border:1px solid #1e293b;background:#0f172a;color:#64748b}
+.sess.open{color:#22c55e;border-color:#22c55e;background:#052e16}
+#chartWrap{flex:1;display:flex;flex-direction:column;background:#080c12;position:relative;overflow:hidden}
+#chart{flex:1;position:relative}
+#tfBar{display:flex;gap:4px;padding:6px 10px;background:#0d1117;border-top:1px solid #1e293b;align-items:center}
+#rightPanel{width:420px;background:#0d1117;border-left:1px solid #1e293b;display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+#coinListRight{height:38%;min-height:200px;overflow-y:auto;padding:8px;border-bottom:1px solid #1e293b}
+#coinListRightTitle{font-size:11px;color:#94a3b8;letter-spacing:1px;font-weight:800;margin:4px 0 8px;display:flex;justify-content:space-between}
+.coinR{padding:8px 10px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;border:1px solid transparent;background:#0f172a}
+.coinR.active{background:#162032;border-color:#fbbf24}
+.coinR.indodax{border-left:3px solid #22c55e}
+.coinR .n{font-size:13px;font-weight:800}.coinR .p{font-size:13px;color:#22c55e;font-weight:700}
+#wallsMid{flex:1;overflow-y:auto;padding:10px}
+.wt{font-size:12px;letter-spacing:1px;color:#e2e8f0;margin:12px 0 6px;font-weight:800;background:#0f172a;padding:4px 8px;border-radius:4px;border-left:3px solid #fbbf24}
+.wall{display:flex;justify-content:space-between;padding:10px 12px;background:#0f172a;border-radius:8px;margin-bottom:5px;border-left:4px solid #22c55e;font-size:13px;font-weight:700;cursor:pointer}
+.wall.ask{border-left-color:#ef4444}.wall.top{border:2px solid #fbbf24;background:#1f1800}
+.badge{font-size:12px;padding:3px 8px;border-radius:5px;background:#1e293b;color:#f8fafc;font-weight:800;border:1px solid #334155}
+#pingBar{height:40px;background:#080c12;border-top:2px solid #1e293b;display:flex;align-items:center;gap:8px;padding:0 12px;flex-shrink:0;font-size:12px;overflow-x:auto}
+.ping{font-size:10px;padding:3px 6px;border-radius:5px;font-weight:800;white-space:nowrap}
+.HEALTHY{background:#052e16;color:#22c55e}.STABLE{background:#3f2f00;color:#eab308}.SLOW{background:#431407;color:#f97316}.LAG{background:#450a0a;color:#ef4444}
+#rrPanel{position:absolute;top:10px;left:10px;background:rgba(13,17,23,0.98);border:1px solid #1e293b;border-radius:8px;padding:12px;min-width:340px;z-index:10;display:none}
+#rrPanel.show{display:block}.rrRow{display:flex;gap:8px;margin:5px 0;align-items:center}.rrRow label{width:55px;color:#94a3b8}.rrRow input{flex:1;background:#0f172a;border:1px solid #1e293b;color:#c8d6e5;padding:6px 8px;border-radius:5px}
+.rrStats{margin-top:8px;padding:10px;background:#0f172a;border-radius:6px}
+</style></head><body>
+<div id="layout"><div id="main">
+<div id="header">
+<select id="exSel"><option value="BYBIT">BYBIT</option><option value="BINANCE">BINANCE</option><option value="HYPERLIQUID">HYPERLIQUID</option><option value="OKX">OKX</option><option value="BITGET">BITGET</option><option value="GATE">GATE.IO</option><option value="INDODAX">INDODAX</option></select>
+<span id="pair">BTC/USDT</span><span id="price">--</span><span id="countdown">15m : 00:00</span><span id="utcLabel">UTC --</span><span id="wibLabel">WIB --</span>
+<button id="btnLong">LONG</button><button id="btnShort">SHORT</button><button id="btnRect">RECT</button><button id="btnClearRR">CLEAR</button><button id="binaryBtn">BINARY</button>
+</div>
+<div id="sessionBar"><span>SESSION</span><span id="sessSYD" class="sess">SYD</span><span id="sessTOK" class="sess">TOKYO</span><span id="sessLON" class="sess">LONDON</span><span id="sessNY" class="sess">NY</span></div>
+<div id="chartWrap"><div id="chart"></div><div id="rrPanel"><b id="rrTitle">RR</b><div class="rrRow"><label>ENTRY</label><input id="rrEntry" type="number"></div><div class="rrRow"><label>STOP</label><input id="rrStop" type="number"></div><div class="rrRow"><label>TARGET</label><input id="rrTarget" type="number"></div><div id="rrStats">CLEAN</div></div>
+<div id="tfBar"><button class="tfBtn" data-tf="5">5m</button><button class="tfBtn active" data-tf="15">15m</button><button class="tfBtn" data-tf="30">30m</button><button class="tfBtn" data-tf="60">1H</button><button class="tfBtn" data-tf="240">4H</button><button class="tfBtn" data-tf="D">1D</button></div></div></div>
+<div id="rightPanel">
+<div id="coinListRight"><div id="coinListRightTitle"><span>ASSETS</span><span id="coinCount">68</span></div><div id="coinListContent">Loading...</div></div>
+<div id="wallsMid">
+<div id="normalWhaleBox"><div class="wt">TOP WHALE (5s)</div><div id="topWall">Waiting...</div></div>
+<div id="indodaxWhaleBox" style="display:none"><div class="wt" style="border-left-color:#22c55e">TOP WHALE INDODAX (5s) - $10k</div><div id="topWallIndodax">Waiting INDODAX...</div></div>
+<div class="wt">TOP 6 WHALE</div><div id="top6">--</div></div>
+<div id="pingBar"><span id="pingBYBIT" class="ping">BYBIT --</span><span id="pingBINANCE" class="ping">BINANCE --</span><span id="pingHL" class="ping">HL --</span><span id="pingOKX" class="ping">OKX --</span><span id="pingBITGET" class="ping">BITGET --</span><span id="pingGATE" class="ping">GATE --</span><span id="pingINDODAX" class="ping">INDODAX --</span></div>
+</div></div>
+<script>
+let COINS={BYBIT:[],BINANCE:[],HYPERLIQUID:[],OKX:[],BITGET:[],GATE:[],INDODAX:[]};
+let curEx="BYBIT",curSym="BTC",curTF="15",useBinary=true,prices={BYBIT:{},BINANCE:{},HYPERLIQUID:{},OKX:{},BITGET:{},GATE:{},INDODAX:{}},wallsData={BYBIT:{},BINANCE:{},HYPERLIQUID:{},OKX:{},BITGET:{},GATE:{},INDODAX:{}},chart,candleSeries,lastPrice=0;
+// FIX BUG V85: shortName - USDTIDR -> USDT, bukan "" kosong. Btcidr -> BTC.
+function shortName(s){ if(s==="USDTIDR"||s==="USDT"||s==="usdtidr") return "USDT"; return s.replace('USDT','').replace('USDC','').replace('IDR','').replace('idr','').toUpperCase(); }
+async function loadCoins(){try{const r=await fetch('/api/coins');const d=await r.json();COINS.BYBIT=d.bybit||[];COINS.BINANCE=d.binance||[];COINS.HYPERLIQUID=d.hl||[];COINS.OKX=d.okx||[];COINS.BITGET=d.bitget||[];COINS.GATE=d.gate||[];COINS.INDODAX=d.indodax||["BTCIDR","ETHIDR","SOLIDR","XRPIDR","DOGEIDR","BNBIDR","ADAIDR","AVAXIDR","LINKIDR","USDTIDR"];curSym=shortName(COINS[curEx][0]);buildCoinListRight();initChart();fetchKlines(true);}catch{COINS={BYBIT:["BTCUSDT"],BINANCE:["BTCUSDT"],HYPERLIQUID:["BTC"],OKX:["BTCUSDT"],BITGET:["BTCUSDT"],GATE:["BTCUSDT"],INDODAX:["BTCIDR","ETHIDR","SOLIDR","XRPIDR","DOGEIDR","BNBIDR","ADAIDR","AVAXIDR","LINKIDR","USDTIDR"]};buildCoinListRight();initChart();fetchKlines(true);}}
+function buildCoinListRight(){const cont=document.getElementById('coinListContent');const list=COINS[curEx]||[];document.getElementById('coinCount').textContent=list.length;cont.innerHTML='';list.forEach(full=>{const sh=shortName(full);const pr=prices[curEx][sh]||0;const div=document.createElement('div');div.className='coinR'+(sh===curSym?' active':'')+(curEx==='INDODAX'?' indodax':'');let display;if(curEx==='INDODAX')display='Rp'+Math.round(pr).toLocaleString('id-ID');else if(pr>=1000)display='$'+pr.toFixed(2);else if(pr>=1)display='$'+pr.toFixed(3);else display='$'+pr.toFixed(5);const w=wallsData[curEx]?.[sh];let wi='';if(w?.topWall&&w.topWall.age>=5000)wi=`<span style="color:#fbbf24">${w.topWall.side.toUpperCase()} ${(w.topWall.usd/1000).toFixed(0)}k</span>`;div.innerHTML=`<div><div class=n>${sh} <span style="font-size:10px;color:#64748b">${curEx}</span><br>${wi}</div></div><div class=p>${display}</div>`;div.onclick=()=>{curSym=sh;document.getElementById('pair').textContent=sh+'/'+(curEx==='HYPERLIQUID'?'USDC':curEx==='INDODAX'?'IDR':'USDT');buildCoinListRight();fetchKlines(true);renderWalls();};cont.appendChild(div);});}
+function initChart(){const el=document.getElementById('chart');chart=LightweightCharts.createChart(el,{layout:{background:{color:'#080c12'},textColor:'#c8d6e5'},grid:{vertLines:{color:'#1e293b'},horzLines:{color:'#1e293b'}},timeScale:{borderColor:'#1e293b',timeVisible:true}});candleSeries=chart.addCandlestickSeries({upColor:'#22c55e',downColor:'#ef4444',borderVisible:false,wickUpColor:'#22c55e',wickDownColor:'#ef4444'});new ResizeObserver(()=>{try{chart.resize(el.clientWidth,el.clientHeight);}catch{}}).observe(el);}
+// FIX BUG V85: chart INDODAX fallback ke BTCUSDT (BINANCE/BYBIT), bukan BTCIDR yang /api/kline gak support -> chart stuck
+async function fetchKlines(){let s=curSym;if(s==='XAU')s='XAUUSDT';else if(s==='XAG')s='XAGUSDT';else if(curEx==='INDODAX')s=s+'USDT';else s=s+'USDT';try{const r=await fetch(`/api/kline?symbol=${s}&interval=${curTF}&limit=200`);const d=await r.json();if(Array.isArray(d)&&d.length>0){candleSeries.setData(d);chart.timeScale().fitContent();}}catch{}}
+function updateCountdown(){const now=new Date();document.getElementById('utcLabel').textContent='UTC '+String(now.getUTCHours()).padStart(2,'0')+':'+String(now.getUTCMinutes()).padStart(2,'0');}
+async function fetchStatus(){try{let data;if(useBinary){try{const r=await fetch('http://127.0.0.1:3002/api/status/binary');const b=await r.arrayBuffer();data=JSON.parse(pako.inflate(new Uint8Array(b),{to:'string'}));}catch{const r=await fetch('http://127.0.0.1:3002/api/status');data=await r.json();}}else{const r=await fetch('/api/status');data=await r.json();}if(data.bybit)Object.keys(data.bybit).forEach(k=>{const sh=k.replace('USDT','');const v=parseFloat(data.bybit[k]);if(v>0)prices.BYBIT[sh]=v;});if(data.binance)Object.keys(data.binance).forEach(k=>{const sh=k.replace('USDT','');const v=parseFloat(data.binance[k]);if(v>0)prices.BINANCE[sh]=v;});if(data.indodax)Object.keys(data.indodax).forEach(k=>{const sh=k==="USDT"?"USDT":k.replace('IDR','');const v=parseFloat(data.indodax[k]);if(v>0)prices.INDODAX[sh]=v;});if(data.bybitWalls)Object.keys(data.bybitWalls).forEach(k=>{const sh=k.replace('USDT','');if(data.bybitWalls[k]?.topWall)wallsData.BYBIT[sh]=data.bybitWalls[k];});if(data.indodaxWalls)Object.keys(data.indodaxWalls).forEach(k=>{const sh=k==="USDT"?"USDT":k.replace('IDR','');if(data.indodaxWalls[k]?.topWall)wallsData.INDODAX[sh]=data.indodaxWalls[k];});if(data.ping){const map={bybit:'pingBYBIT',binance:'pingBINANCE',hl:'pingHL',okx:'pingOKX',bitget:'pingBITGET',gate:'pingGATE',indodax:'pingINDODAX'};Object.keys(data.ping).forEach(ex=>{const el=document.getElementById(map[ex]);if(el){const ms=data.ping[ex];let st='HEALTHY';if(ms>5000)st='LAG';else if(ms>1000)st='SLOW';else if(ms>300)st='STABLE';el.textContent=(ex==='indodax'?'INDODAX':ex.toUpperCase())+' '+ms+'ms '+st;el.className='ping '+st;}});}const pr=prices[curEx][curSym]||0;lastPrice=pr;document.getElementById('price').textContent=curEx==='INDODAX'?'Rp'+Math.round(pr).toLocaleString('id-ID'):pr>=1000?'$'+pr.toFixed(2):'$'+pr.toFixed(3);buildCoinListRight();renderWalls();}catch{}}
+function renderWalls(){const isIndodax=curEx==='INDODAX';document.getElementById('indodaxWhaleBox').style.display=isIndodax?'block':'none';document.getElementById('normalWhaleBox').style.display=isIndodax?'none':'block';const w=wallsData[curEx]?.[curSym];const el=document.getElementById('topWall');if(!w||!w.topWall){el.innerHTML='Waiting...';}else{const u=w.topWall.usd;el.innerHTML=`<div class="wall top"><span>${w.topWall.side.toUpperCase()} $${w.topWall.price.toLocaleString()} <span class=badge>${(u/1000).toFixed(0)}k</span></span></div>`;}const iw=wallsData.INDODAX?.[curSym];const iel=document.getElementById('topWallIndodax');if(iw?.topWall){iel.innerHTML=`<div class="wall top"><span>${iw.topWall.side.toUpperCase()} Rp${Math.round(iw.topWall.price).toLocaleString('id-ID')} <span class=badge>${(iw.topWall.usd/1000).toFixed(0)}k</span></span></div>`;}else iel.innerHTML='Waiting INDODAX...';const t6=document.getElementById('top6');t6.innerHTML=Object.values(wallsData[curEx]||{}).slice(0,6).map(x=>x.topWall?`<div class="wall ${x.topWall.side}"><span>${x.topWall.side.toUpperCase()} $${x.topWall.price.toLocaleString()}</span><span class=badge>${(x.topWall.usd/1000).toFixed(0)}k</span></div>`:'').join('')||'--';}
+document.getElementById('exSel').onchange=e=>{curEx=e.target.value;curSym=shortName(COINS[curEx][0]);document.getElementById('pair').textContent=curSym+'/'+(curEx==='HYPERLIQUID'?'USDC':curEx==='INDODAX'?'IDR':'USDT');buildCoinListRight();fetchKlines(true);renderWalls();};
+document.querySelectorAll('.tfBtn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tfBtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');curTF=b.dataset.tf;fetchKlines(true);});
+const bb=document.getElementById('binaryBtn');bb.onclick=()=>{useBinary=!useBinary;bb.innerText=useBinary?'BINARY':'JSON';bb.style.background=useBinary?'#fbbf24':'#222';bb.style.color=useBinary?'#000':'#fff';bb.classList.toggle('json',!useBinary);};
+loadCoins();setInterval(fetchStatus,800);fetchStatus();setInterval(fetchKlines,30000);setInterval(updateCountdown,1000);updateCountdown();
+</script></body></html>

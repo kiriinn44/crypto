@@ -1,0 +1,23 @@
+cloudflare
+
+# 1. run TOKEN
+sudo cloudflared tunnel run --token $(sudo cat /etc/cloudflared/token)
+# Kalo keluar "Registered tunnel connection" -> Ctrl+C
+# Install jadi service (biar auto nyala pas Ubuntu boot)
+sudo cloudflared service install $(sudo cat /etc/cloudflared/token)
+---------------------------
+# Cek tunnel nya jalan gak
+ps aux | grep cloudflared
+cloudflared tunnel list
+sudo apt update
+sudo apt install --only-upgrade cloudflared -y
+sudo systemctl stop cloudflared
+sudo pkill -9 cloudflared
+sudo systemctl disable cloudflared
+sudo systemctl status cloudflared
+sudo systemctl enable --now cloudflared
+sudo systemctl disable cloudflared
+sudo systemctl start cloudflared
+sudo systemctl restart cloudflared
+sudo journalctl -u cloudflared -n 50 --no-pager
+cloudflared --version

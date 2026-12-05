@@ -1,0 +1,47 @@
+#!/bin/bash
+echo "=== 1. FETCH ==="
+git fetch origin main
+
+echo "=== 2. CEK MEJA LU KOTOR APA BERSIH? ==="
+# --porcelain = versi pendek buat dibaca script
+KOTOR=$(git status --porcelain)
+
+if [ -n "$KOTOR" ]; then
+    echo "MEJA LU KOTOR BRO, ADA FILE BELUM BERES:"
+    echo "$KOTOR"
+    echo ""
+else
+    echo "MEJA LU BERSIH, AMAN..."
+fi
+
+echo ""
+echo "=== 3. CEK SERVER ADA YANG BARU GAK? ==="
+BARU=$(git log --oneline main..origin/main)
+
+if [ -n "$BARU" ]; then
+    echo "SERVER ADA YANG BARU:"
+    echo "$BARU"
+    echo ""
+
+    # INI KUNCINYA BRO
+    if [ -n "$KOTOR" ]; then
+        echo "MEJA KOTOR + SERVER ADA BARU -> STASH DULU BIAR PULL GAK ERROR..."
+        git stash push -m "titip sementara sebelum pull"
+        git pull origin main
+        echo "BALIKIN TITIPAN..."
+        git stash pop
+    else
+        echo "MEJA BERSIH -> LANGSUNG PULL..."
+        git pull origin main
+    fi
+else
+    echo "SERVER GAK ADA YANG BARU, SKIP PULL..."
+fi
+
+echo ""
+echo "=== 4. ADD + COMMIT + PUSH ==="
+git add .
+read -p "Pesan commit: " PESAN
+if [ -z "$PESAN" ]; then PESAN="update"; fi
+git commit -m "$PESAN"
+git push origin main

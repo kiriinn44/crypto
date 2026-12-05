@@ -1,0 +1,8 @@
+Windows Registry Editor Version 5.00
+
+[HKEY_CLASSES_ROOT\Directory\Background\shell\RestartSuwegi]
+@="Restart bot"
+"Icon"="C:\\Windows\\System32\\cmd.exe"
+
+[HKEY_CLASSES_ROOT\Directory\Background\shell\RestartSuwegi\command]
+@="cmd /c \"C:\\api-bot\\restart.bat\""

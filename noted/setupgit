@@ -1,0 +1,46 @@
+setup git:
+# cek key ada apa engga
+ls -la ~/.ssh
+# test konek ke github
+ssh -T git@github.com
+# kalo belum punya key
+ssh-keygen -t ed25519 -C "email-lu@gmail.com"
+# copy public key nya
+cat ~/.ssh/id_ed25519.pub
+# terus paste di GitHub > Settings > SSH and GPG keys > New SSH key
+------------------------------------
+# cek sekarang
+git config --global --list
+# set baru (ganti sesuai punya lu)
+git config --global user.name "rynn AMD"
+git config --global user.email "email-lu@gmail.com"
+# cek lagi
+git config --global --list
+# harus keluar user.name dan user.email
+# kalo mau cek di project api-bot aja (bukan global)
+cd ~/api-bot
+git config --list
+-----------------------------------------
+git init
+git branch -M main
+git remote -v
+# kalo belum ada remote
+git remote add origin git@github.com:kiriinn44/py.git
+---------------------------------
+# 2. set tracking biar pull ngerti mau ngikut origin/main
+git branch --set-upstream-to=origin/main main
+# 4. sekarang udah nyambung — cek
+git branch -vv
+
+git config pull.rebase true
+git config rebase.autoStash true
+-KALO MAU BUAT SEMUA PROJECT (GLOBAL) BIAR GA SETTING TERUS:
+git config --global pull.rebase true
+git config --global rebase.autoStash true
+-cek
+git config --list | grep -E "pull|rebase"
+git@github.com:kiriinn44/web-1.git
+-Kalo ragu besok-besok, sebelum ngapa-ngapain, cek dulu:
+git fetch origin main
+git log --oneline main..origin/main
+

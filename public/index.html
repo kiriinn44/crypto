@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SUWEGI V85.2 - BINARY - 3EX - WHALE CRYPTO</title>
+  <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}body{background:#0a0e14;color:#c8d6e5;font-family:monospace;font-size:13px;overflow:hidden}
+#layout{display:flex;height:100vh}
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#header{height:52px;background:#0d1117;border-bottom:1px solid #1e293b;display:flex;align-items:center;padding:0 10px;gap:8px;flex-wrap:wrap;flex-shrink:0}
+select,button{background:#0f172a;color:#94a3b8;border:1px solid #1e293b;border-radius:6px;padding:5px 10px;font-size:11px;cursor:pointer;font-weight:700;box-shadow:none;outline:none}
+button.active{background:#1e293b;color:#fbbf24;font-weight:800;border-color:#334155;box-shadow:none}
+button.rr{padding:5px 12px;font-weight:700;font-size:11px;background:#0f172a;color:#94a3b8;border:1px solid #1e293b;box-shadow:none}
+button.rr.long.active{background:#0f172a;color:#22c55e;border-color:#1e293b;box-shadow:none}
+button.rr.short.active{background:#0f172a;color:#ef4444;border-color:#1e293b;box-shadow:none}
+button#btnRect{background:#0f172a!important;color:#94a3b8!important;border:1px solid #1e293b!important;box-shadow:none!important}
+button#binaryBtn{background:#fbbf24;color:#000;border:1px solid #222;padding:4px 8px;font-size:11px;cursor:pointer;font-weight:800;box-shadow:none!important}
+button#binaryBtn.json{background:#222!important;color:#fff!important}
+/* START - CSS JAM HEADER SUWEGI - DI SESSIONBAR BIAR LURUS */
+#jam-header-suwegi{
+  /* gak pake absolute lagi, biar nempel di sessionBar */
+  font-family: monospace;
+  font-size: 14px;
+  font-weight: bold;
+  color: #22d3ee;
+  letter-spacing: 0.5px;
+  background: transparent;
+  white-space: nowrap;
+  padding: 0;
+  margin-left: 12px; /* jarak dikit dari WIBClock */
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+/* END - CSS JAM HEADER SUWEGI */
+#price{font-size:18px;font-weight:900;color:#fbbf24}
+.staleBadge{display:none;color:#f87171!important;background:#3f1116;border-radius:4px;padding:2px 4px;margin-top:3px;font-size:9px;font-weight:900;white-space:nowrap}
+#priceFreshness{margin-left:4px}
+#countdown{background:#0f172a;color:#94a3b8;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:700;border:1px solid #1e293b}
+#utcLabel{font-size:11px;color:#94a3b8;padding:3px 10px;background:#0f172a;border-radius:4px;border:1px solid #1e293b;font-weight:700}
+#wibLabel{font-size:11px;color:#94a3b8;padding:3px 10px;background:#0f172a;border-radius:4px;border:1px solid #1e293b;font-weight:700}
+.sessCountdown{font-size:10px;font-weight:700;margin-left:4px;padding:2px 5px;border-radius:3px;background:rgba(0,0,0,0.3)}
+#sessionBar{height:30px;background:#0d1117;border-bottom:1px solid #1e293b;display:flex;align-items:center;gap:10px;padding:0 12px;flex-shrink:0;overflow-x:auto;white-space:nowrap}
+.sess{font-size:11px;font-weight:800;padding:4px 10px;border-radius:12px;border:1px solid #22c55e;background:#0f172a;color:#64748b;display:flex;align-items:center;gap:5px}
+.sess.open{color:#22c55e;border-color:#22c55e;background:#052e16;box-shadow:0 0 10px rgba(34,197,94,0.4);animation:blinkBorder 1.2s infinite}
+@keyframes blinkBorder{0%,100%{border-color:#22c55e;box-shadow:0 0 10px rgba(34,197,94,0.4)}50%{border-color:#86efac;box-shadow:0 0 16px rgba(34,197,94,0.7)}}
+.sess .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+#chartWrap{flex:1;display:flex;flex-direction:column;background:#080c12;position:relative;overflow:hidden}
+#chart{flex:1;position:relative}
+#klineError{position:absolute;top:0;left:0;right:0;bottom:42px;z-index:8;display:none;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;color:#fca5a5;background:rgba(8,12,18,0.72);font-size:13px;font-weight:700;text-align:center;pointer-events:none}
+#rrOverlay{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:5}
+.rrContainer{position:absolute;left:30%;width:32%;pointer-events:auto;z-index:6;cursor:move;min-width:80px}
+.rrBox{width:100%;border:none;border-radius:1px}
+.rrBox.green{background:rgba(38,166,154,0.32)}
+.rrBox.red{background:rgba(239,83,80,0.32)}
+.rrHandleCorner{position:absolute;width:8px;height:8px;background:#fbbf24;border:1px solid #000;border-radius:1px;z-index:10;pointer-events:auto;cursor:pointer}
+#tfBar{display:flex;gap:4px;padding:6px 10px;background:#0d1117;border-top:1px solid #1e293b;align-items:center;flex-wrap:wrap;flex-shrink:0}
+#rightPanel{width:420px;background:#0d1117;border-left:1px solid #1e293b;display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+#coinListRight{height:38%;min-height:210px;overflow:hidden;padding:8px;border-bottom:1px solid #1e293b;display:flex;flex-direction:column}
+/* START - FIX HEADER BIAR DIEM */
+#assetTabs{flex-shrink:0;z-index:20;background:#0d1117;padding-bottom:8px}
+#coinListRightTitle,#sahamMeta{flex-shrink:0;background:#0d1117;padding:4px 0 8px;z-index:10}
+#sahamSearch{flex-shrink:0}
+#assetBody{flex:1;overflow-y:auto;min-height:0}
+/* END - FIX HEADER BIAR DIEM */
+#coinListRightTitle{font-size:11px;color:#94a3b8;letter-spacing:1px;font-weight:800;margin:4px 0 8px;display:flex;justify-content:space-between}
+.coinR{padding:8px 10px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;border:1px solid transparent;background:#0f172a}
+.coinR.active{background:#162032;border-color:#fbbf24}
+.coinR .n{font-size:13px;font-weight:800}
+.coinR .p{font-size:13px;color:#22c55e;font-weight:700}
+#wallsMid{flex:1;overflow-y:auto;padding:10px}
+.wt{font-size:12px;letter-spacing:1px;color:#e2e8f0;margin:12px 0 6px;font-weight:800;background:#0f172a;padding:4px 8px;border-radius:4px;border-left:3px solid #fbbf24}
+.wall{display:flex;justify-content:space-between;padding:10px 12px;background:#0f172a;border-radius:8px;margin-bottom:5px;border-left:4px solid #22c55e;font-size:13px;font-weight:700;line-height:1.4;cursor:pointer}
+.wall.ask{border-left-color:#ef4444}
+.wall.top{border:2px solid #fbbf24;background:#1f1800;font-size:14px;font-weight:900}
+.badge{font-size:12px;padding:3px 8px;border-radius:5px;background:#1e293b;color:#f8fafc;font-weight:800;border:1px solid #334155}
+#pingBar{height:40px;background:#080c12;border-top:2px solid #1e293b;display:flex;align-items:center;gap:8px;padding:0 12px;flex-shrink:0;font-size:12px;overflow-x:auto}
+.ping{font-size:10px;padding:3px 6px;border-radius:5px;font-weight:800;white-space:nowrap}
+.HEALTHY{background:#052e16;color:#22c55e}.STABLE{background:#3f2f00;color:#eab308}.SLOW{background:#431407;color:#f97316}.LAG{background:#450a0a;color:#ef4444}
+#rrPanel{position:absolute;top:10px;left:10px;background:rgba(13,17,23,0.98);border:1px solid #1e293b;border-radius:8px;padding:12px;min-width:340px;z-index:10;display:none;backdrop-filter:blur(6px)}
+#rrPanel.show{display:block}
+.rrRow{display:flex;justify-content:space-between;gap:8px;margin:5px 0;align-items:center}
+.rrRow label{font-size:11px;color:#94a3b8;width:55px;font-weight:700}
+.rrRow input{flex:1;background:#0f172a;border:1px solid #1e293b;color:#c8d6e5;padding:6px 8px;border-radius:5px;font-size:13px;font-weight:600}
+.rrStats{margin-top:8px;padding:10px;background:#0f172a;border-radius:6px;font-size:13px;line-height:1.8;font-weight:700}
+.rrStats .green{color:#26a69a}.rrStats .red{color:#ef5350}.rrStats .yellow{color:#fbbf24}
+/* TAB CRYPTO | SAHAM - nyambung dengan style SUWEGI, tanpa warna baru */
+#assetTabs{display:flex;gap:4px;padding:0 0 8px}
+#assetTabs button{flex:1;padding:6px 0}
+#assetTabs button.active{background:#fbbf24!important;color:#000!important;border-color:#fbbf24!important}
+#sahamSearch{width:100%;background:#0f172a;border:1px solid #1e293b;color:#c8d6e5;padding:6px 8px;border-radius:5px;font-size:12px;outline:none;margin-bottom:6px;font-family:monospace}
+#sahamMeta{font-size:10px;color:#64748b;padding:0 2px 6px;display:flex;justify-content:space-between;letter-spacing:0.3px}
+.sahamSub{font-size:10px;color:#64748b;font-weight:700}
+.sahamTarget{font-size:10px;color:#fbbf24;font-weight:700}
+
+/* START - IHSG BAR */
+#ihsgBar{flex-shrink:0;background:#0f172a;border:1px solid #1e293b;border-radius:6px;padding:6px 8px;display:none;justify-content:space-between;align-items:center;margin-bottom:6px}
+#ihsgBar .ihsgLabel{font-size:11px;font-weight:800;letter-spacing:1px;color:#94a3b8}
+#ihsgBar .ihsgVal{font-size:13px;font-weight:900;color:#c8d6e5}
+#ihsgBar .ihsgPct{font-size:12px;font-weight:800}
+/* END - IHSG BAR */
+</style>
+<style id="rect-style">
+.rectContainer{position:absolute;z-index:18;cursor:move;box-sizing:border-box}
+.rectBox{position:relative;width:100%;height:100%;box-sizing:border-box;background:rgba(41,98,255,0.18);border:1px dashed #2962ff;border-radius:2px}
+.rectHandle{position:absolute;width:8px;height:8px;background:#2962ff;border:1px solid #fff;border-radius:1px;z-index:30;box-sizing:border-box;}
+.rectHandle.tl{top:-4px;left:-4px;cursor:nwse-resize;}
+.rectHandle.tr{top:-4px;right:-4px;cursor:nesw-resize;}
+.rectHandle.bl{bottom:-4px;left:-4px;cursor:nesw-resize;}
+.rectHandle.br{bottom:-4px;right:-4px;cursor:nwse-resize;}
+.rectHandle.tm{top:-4px;left:50%;transform:translateX(-50%);cursor:ns-resize;}
+.rectHandle.bm{bottom:-4px;left:50%;transform:translateX(-50%);cursor:ns-resize;}
+.rectHandle.ml{left:-4px;top:50%;transform:translateY(-50%);cursor:ew-resize;}
+.rectHandle.mr{right:-4px;top:50%;transform:translateY(-50%);cursor:ew-resize;}
+</style>
+</head><body>
+<div id="layout">
+<div id="main">
+<div id="header">
+<select id="exSel"><option value="BYBIT">BYBIT</option><option value="BINANCE">BINANCE</option><option value="OKX">OKX</option></select>
+<span id="pair" style="font-weight:900;font-size:14px">BTC/USDT</span>
+<span id="price">--</span>
+<span id="priceFreshness" class="staleBadge"></span>
+<span id="countdown">15m : 00:00</span>
+<span id="utcLabel">UTC --:--:--</span>
+<span id="wibLabel">WIB --:--:--</span>
+<button class="rr long" id="btnLong">LONG</button>
+<button class="rr short" id="btnShort">SHORT</button><button class="rr" id="btnRect" onclick="openRect()" ondblclick="toggleRect()" style="background:transparent;border:1px dashed #2962ff;color:#2962ff;padding:5px 12px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;margin-left:4px;" title="Click: Add RECT | Double-click: On/Off | Right-click RECT: Delete">RECT</button>
+<button id="btnClearRR" onclick="clearAll()" style="font-size:11px">CLEAR</button>
+<button id="binaryBtn">BINARY</button>
+</div>
+<div id="sessionBar">
+<span style="font-size:10px;color:#94a3b8;font-weight:800;letter-spacing:1px;margin-right:4px">SESSION</span>
+<span id="sessSYD" class="sess"><span class="dot"></span>SYD <span id="sessSYD_cd" class="sessCountdown">--:--</span></span>
+<span id="sessTOK" class="sess"><span class="dot"></span>TOKYO <span id="sessTOK_cd" class="sessCountdown">--:--</span></span>
+<span id="sessLON" class="sess"><span class="dot"></span>LONDON <span id="sessLON_cd" class="sessCountdown">--:--</span></span>
+<span id="sessNY" class="sess"><span class="dot"></span>NY <span id="sessNY_cd" class="sessCountdown">--:--</span></span>
+<span id="sessWIBClock" style="margin-left:auto;font-size:10px;color:#38bdf8;font-weight:700"></span>
+  <!-- START - JAM HEADER SUWEGI - BALIKIN + TAMBAH HARI -->
+<!-- HTML-nya doang, CSS-nya udah pindah ke <style> di atas -->
+<div id="jam-header-suwegi">
+  <span id="jam-hari-tanggal">SENIN, 11 NOVEMBER 7.00 PM</span>
+</div>
+<!-- END - JAM HEADER SUWEGI -->
+</div>
+<div id="chartWrap">
+<div id="chart"></div>
+<div id="klineError" role="status" aria-live="polite"></div>
+<div id="rrOverlay"></div>
+<div id="rrPanel">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b id="rrTitle" style="font-size:12px">RR - CLEAN</b><span style="cursor:pointer" onclick="closeRR()">X</span></div>
+<div class="rrRow"><label>ENTRY</label><input id="rrEntry" type="number" step="0.01"><button onclick="setFromPrice()" style="font-size:10px;padding:3px 6px">PRICE</button><button onclick="setFromTopWall()" style="font-size:10px;padding:3px 6px">TOP</button></div>
+<div class="rrRow"><label>STOP</label><input id="rrStop" type="number" step="0.01"></div>
+<div class="rrRow"><label>TARGET</label><input id="rrTarget" type="number" step="0.01"></div>
+<div class="rrRow"><label>QTY $</label><input id="rrQty" type="number" value="1000" step="100"></div>
+<div id="rrStats" class="rrStats">CLEAN MODE</div>
+</div>
+<div id="tfBar">
+<button class="tfBtn" data-tf="5">5m</button>
+<button class="tfBtn active" data-tf="15">15m</button>
+<button class="tfBtn" data-tf="30">30m</button>
+<button class="tfBtn" data-tf="60">1H</button>
+<button class="tfBtn" data-tf="240">4H</button>
+<button class="tfBtn" data-tf="D">1D</button>
+</div>
+</div>
+</div>
+<div id="rightPanel">
+<div id="coinListRight">
+<div id="assetTabs">
+<button id="tabCrypto" class="active" onclick="switchAssetTab('crypto')">CRYPTO</button>
+<button id="tabSaham" onclick="switchAssetTab('saham')">SAHAM IDX</button>
+</div>
+<!-- HEADER DIEM - JUDUL + SEARCH, GAK IKUT SCROLL -->
+<div id="coinListRightTitle"><span>ASSETS</span><span id="coinCount" style="color:#fbbf24">50</span></div>
+<div id="sahamMeta" style="display:none"><span id="sahamUpdate">Memuat...</span><span id="sahamCount"></span></div>
+<!-- START - IHSG BAR - angka doang, ringan -->
+<div id="ihsgBar"><span class="ihsgLabel">IHSG</span><span><span id="ihsgVal" class="ihsgVal">-</span> <span id="ihsgPct" class="ihsgPct">-</span></span></div>
+<!-- END - IHSG BAR -->
+<input id="sahamSearch" style="display:none" placeholder="Cari saham... BBCA / BCA" oninput="renderSahamList()" />
+<div id="assetBody">
+<div id="cryptoWrap">
+
+<div id="coinListContent">Loading...</div>
+</div>
+<div id="sahamWrap" style="display:none">
+
+<div id="sahamList">Memuat data saham...</div>
+</div>
+</div>
+</div>
+<div id="wallsMid">
+<div class="wt" id="topWallTitle">TOP WHALE (5s)</div><div id="topWall">Waiting...</div>
+<div class="wt">TOP 6 WHALE</div><div id="top6">--</div>
+</div>
+<div id="pingBar">
+<span id="pingBYBIT" class="ping">BYBIT --</span>
+<span id="pingBINANCE" class="ping">BINANCE --</span>
+<span id="pingOKX" class="ping">OKX --</span>
+</div>
+</div>
+</div>
+<script>
+let COINS={BYBIT:[],BINANCE:[],OKX:[]};
+let curEx="BYBIT",curSym="BTC",curTF="15";
+let useBinary=true;
+let prices={BYBIT:{},BINANCE:{},OKX:{}};
+let priceLastUpdate={BYBIT:{},BINANCE:{},OKX:{}};
+let stalePrices={BYBIT:{},BINANCE:{},OKX:{}};
+let wallsData={BYBIT:{},BINANCE:{},OKX:{}};
+let chart, candleSeries;
+let rrMode=null;
+let lastPrice=0;
+let dragState=null;
+let topWallPriceLine=null;
+let lastTopWallPrice=null;
+let lastTopWallUsd=null;
+let isFirstKlineLoad=true;
+let sahamData=[]; let assetTab='crypto';
+// START - JAM HEADER SUWEGI + NAMA HARI INDONESIA
+// Fungsi: bikin jam jadi format SENIN, 11 NOVEMBER 7.00 PM
+// Kenapa pake JS? Karena jam harus update tiap detik, gak bisa pake Python yang tiap 10 detik
+const NAMA_HARI_ID = ["MINGGU","SENIN","SELASA","RABU","KAMIS","JUMAT","SABTU"];
+const NAMA_BULAN_ID = ["JANUARI","FEBRUARI","MARET","APRIL","MEI","JUNI","JULI","AGUSTUS","SEPTEMBER","OKTOBER","NOVEMBER","DESEMBER"];
+function updateJamSuwegi(){
+  const el = document.getElementById("jam-hari-tanggal");
+  if(!el) return; // kalo HTML jam-nya belum ada, biarin aja, gak error
+  const now = new Date(); // ambil jam dari laptop lu (WIB)
+  const hari = NAMA_HARI_ID[now.getDay()]; // 0 = MINGGU, 1 = SENIN, dst
+  const tanggal = now.getDate(); // 11
+  const bulan = NAMA_BULAN_ID[now.getMonth()]; // 10 = NOVEMBER
+  // Format 12 jam + PM/AM, jamnya pake titik: 7.00 PM
+  let jam = now.getHours(); // 0-23
+  let ampm = jam >= 12 ? "PM" : "AM";
+  jam = jam % 12;
+  if(jam === 0) jam = 12; // jam 0 jadi 12
+  let menit = String(now.getMinutes()).padStart(2, "0"); // 5 jadi "05"
+  let detik = String(now.getSeconds()).padStart(2, "0");
+  // Hasilnya: SENIN, 11 NOVEMBER 7.00 PM
+  // Kalo lu mau ada detiknya, ganti jadi: `${jam}.${menit}.${detik} ${ampm}`
+  el.innerText = `${hari}, ${tanggal} ${bulan} ${jam}.${menit} ${ampm}`;
+}
+// Jalanin tiap 1 detik, biar detiknya gerak
+setInterval(updateJamSuwegi, 1000);
+updateJamSuwegi(); // jalanin sekali langsung, biar gak nunggu 1 detik
+// END - JAM HEADER SUWEGI + NAMA HARI INDONESIA
+
+function switchAssetTab(tab){ assetTab=tab; document.getElementById('tabCrypto').classList.toggle('active', tab==='crypto'); document.getElementById('tabSaham').classList.toggle('active', tab==='saham'); document.getElementById('cryptoWrap').style.display = tab==='crypto' ? 'block' : 'none'; document.getElementById('sahamWrap').style.display = tab==='saham' ? 'block' : 'none'; document.getElementById('coinListRightTitle').style.display = tab==='crypto' ? 'flex' : 'none'; document.getElementById('sahamMeta').style.display = tab==='saham' ? 'flex' : 'none'; document.getElementById('sahamSearch').style.display = tab==='saham' ? 'block' : 'none'; document.getElementById('ihsgBar').style.display = tab==='saham' ? 'flex' : 'none'; if(tab==='saham') loadSaham(); }
+async function loadSaham(){ try{ const r=await fetch('/api/saham'); const j=await r.json(); sahamData=j.saham||[]; if(j.ihsg){const ih=j.ihsg; const naik=ih.change_pct>=0; document.getElementById('ihsgVal').textContent='Rp '+Number(ih.harga).toLocaleString('id-ID'); const pctEl=document.getElementById('ihsgPct'); pctEl.textContent=(naik?'+':'')+ih.change_pct+'%'; pctEl.style.color=naik?'#22c55e':'#ef4444';} document.getElementById('sahamUpdate').textContent='Update: '+(j.update_terakhir||'-'); document.getElementById('sahamCount').textContent=sahamData.length+' saham'; renderSahamList(); }catch(e){ document.getElementById('sahamList').innerHTML='Gagal memuat saham: '+e.message; } }
+function renderSahamList(){ const q=(document.getElementById('sahamSearch').value||'').toLowerCase().trim(); const el=document.getElementById('sahamList'); const filtered=sahamData.filter(s=>!q||s.kode.toLowerCase().includes(q)||(s.nama||'').toLowerCase().includes(q)); if(filtered.length===0){ el.innerHTML='Tidak ada saham yang cocok.'; return; } el.innerHTML=filtered.map(s=>{ const naik=s.change_pct>=0; const warna=naik?'#22c55e':'#ef4444'; const label=(naik?'+':'')+s.change_pct+'%'; return `<div class="coinR"><div><div class="n">${s.kode} <span class="sahamSub">${s.nama}</span></div></div><div class="p" style="color:${warna}">${label}<br><span style="font-size:11px;color:#c8d6e5">Rp ${s.harga.toLocaleString('id-ID')}</span></div></div>`; }).join(''); }
+function shortName(s){ if(!s) return ""; let x=String(s).toUpperCase().trim(); if(x==="USDT") return "USDT"; if(x==="BTC") return "BTC"; return x.replace("_USDT","").replace("-USDT","").replace("USDT",""); }
+function fmtPrice(pr){ if(pr>=1000) return '$'+pr.toFixed(2); if(pr>=1) return '$'+pr.toFixed(3); if(pr>=0.01) return '$'+pr.toFixed(5); if(pr>=0.0001) return '$'+pr.toFixed(6); if(pr>=0.000001) return '$'+pr.toFixed(8); if(pr>0) return '$'+pr.toFixed(10); return '$0'; }
+function isPriceStale(exchange,sym){ const updatedAt=priceLastUpdate[exchange]?.[sym]; return stalePrices[exchange]?.[sym]===true||(Number.isFinite(updatedAt)&&Date.now()-updatedAt>10000); }
+function applyPriceFreshness(data){
+  const exchanges={bybit:'BYBIT',binance:'BINANCE',okx:'OKX'};
+  Object.keys(exchanges).forEach(exchange=>{
+    const target=exchanges[exchange];
+    priceLastUpdate[target]={};
+    stalePrices[target]={};
+    const updates=data.lastUpdate?.[exchange]||{};
+    Object.keys(updates).forEach(sym=>{
+      const timestamp=Number(updates[sym]);
+      if(Number.isFinite(timestamp)) priceLastUpdate[target][shortName(sym)]=timestamp;
+    });
+    const stale=data.stale?.[exchange]||{};
+    Object.keys(stale).forEach(sym=>{ stalePrices[target][shortName(sym)]=stale[sym]===true; });
+  });
+}
+function refreshPriceFreshness(){
+  document.querySelectorAll('.staleBadge[data-price-ex]').forEach(el=>{
+    const stale=isPriceStale(el.dataset.priceEx,el.dataset.priceSym);
+    el.textContent=stale?'STALE / BASI':'';
+    el.style.display=stale?'inline-block':'none';
+  });
+  const badge=document.getElementById('priceFreshness');
+  const stale=isPriceStale(curEx,curSym);
+  badge.textContent=stale?'STALE / BASI':'';
+  badge.style.display=stale?'inline-block':'none';
+}
+async function loadCoins(){ try{ const r=await fetch('/api/coins'); const data=await r.json(); COINS.BYBIT=data.bybit||[]; COINS.BINANCE=data.binance||[]; COINS.OKX=data.okx||[]; curSym=shortName(COINS[curEx][0]); buildCoinListRight(); initChart(); fetchKlines(true); }catch{ COINS={BYBIT:["BTCUSDT","ETHUSDT","SOLUSDT","XRPUSDT","DOGEUSDT","XAUUSDT","XAGUSDT","BNBUSDT","ADAUSDT","AVAXUSDT"],BINANCE:["BTCUSDT","ETHUSDT","SOLUSDT","XRPUSDT","DOGEUSDT","BNBUSDT","ADAUSDT","HYPEUSDT","AVAXUSDT","LINKUSDT"],OKX:["BTC-USDT","ETH-USDT","SOL-USDT","XRP-USDT","DOGE-USDT","BNB-USDT"]}; buildCoinListRight(); initChart(); fetchKlines(true); } }
+function buildCoinListRight(){ const cont=document.getElementById('coinListContent'); const countEl=document.getElementById('coinCount'); const list=COINS[curEx]||[]; if(countEl) countEl.textContent=list.length; cont.innerHTML=''; list.forEach(full=>{ const sh=shortName(full); const pr=prices[curEx][sh]||0; const div=document.createElement('div'); div.className='coinR'+(sh===curSym?' active':''); const display=fmtPrice(pr); const w=wallsData[curEx]?.[sh]; let wallInfo=''; if(w?.topWall && w.topWall.age>=5000){ wallInfo=`<span style="font-size:11px;color:#fbbf24;font-weight:800">${w.topWall.side.toUpperCase()} ${(w.topWall.usd/1000).toFixed(0)}k</span>`; } div.innerHTML=`<div><div class=n>${sh} <span style="font-size:10px;color:#64748b">${curEx}</span><br>${wallInfo}</div></div><div class=p>${display}<br><span class="staleBadge" data-price-ex="${curEx}" data-price-sym="${sh}"></span></div>`; div.onclick=()=>{curSym=sh; document.getElementById('pair').textContent=sh+'/USDT'; buildCoinListRight(); fetchKlines(true); renderWalls();}; cont.appendChild(div); }); refreshPriceFreshness(); }
+function initChart(){ const chartEl=document.getElementById('chart'); chart=LightweightCharts.createChart(chartEl,{layout:{background:{color:'#080c12'},textColor:'#c8d6e5'},grid:{vertLines:{color:'#1e293b'},horzLines:{color:'#1e293b'}},rightPriceScale:{borderColor:'#1e293b'},timeScale:{borderColor:'#1e293b',timeVisible:true,secondsVisible:false,rightOffset:12,barSpacing:6},handleScroll:{mouseWheel:true,pressedMouseMove:true},handleScale:{mouseWheel:true,pinch:true}}); candleSeries=chart.addCandlestickSeries({upColor:'#22c55e',downColor:'#ef4444',borderVisible:false,wickUpColor:'#22c55e',wickDownColor:'#ef4444'}); new ResizeObserver(()=>{ try{ chart.resize(chartEl.clientWidth, chartEl.clientHeight); }catch{} }).observe(chartEl); }
+function showKlineMessage(message){ const el=document.getElementById('klineError'); el.textContent=message; el.style.display='flex'; }
+function clearKlineMessage(){ const el=document.getElementById('klineError'); el.textContent=''; el.style.display='none'; }
+async function fetchKlines(isInitial=false){
+  let klineSym="BTCUSDT";
+  if(curSym==='XAU') klineSym='XAUUSDT';
+  else if(curSym==='XAG') klineSym='XAGUSDT';
+  else if(curSym==='USDT') klineSym='BTCUSDT';
+  else klineSym=curSym+'USDT';
+  try{
+    const r=await fetch(`/api/kline?symbol=${klineSym}&interval=${curTF}&limit=200`);
+    const data=await r.json();
+    if(!r.ok){
+      candleSeries.setData([]);
+      const detail=data?.detail?`: ${data.detail}`:'';
+      showKlineMessage(`${data?.error||'kline gagal'}${detail}`);
+      return;
+    }
+    if(!Array.isArray(data)) throw new Error('Respons K-line tidak valid');
+    let candles=data;
+    if(data.length>0&&data[0].t!==undefined){
+      candles=data.map(k=>({time:Math.floor((k.t||k.time)/1000),open:+k.o,high:+k.h,low:+k.l,close:+k.c}));
+      if(candles.some(k=>![k.time,k.open,k.high,k.low,k.close].every(Number.isFinite))) throw new Error('Data candle tidak valid');
+    }
+    candleSeries.setData(candles);
+    if(candles.length===0) showKlineMessage('Tidak ada data K-line untuk pair dan interval ini');
+    else clearKlineMessage();
+    if(candles.length>0&&(isInitial||isFirstKlineLoad)){
+      chart.timeScale().fitContent();
+      isFirstKlineLoad=false;
+    }
+    updateRROverlay();
+    updateRectOverlay();
+  }catch(e){
+    candleSeries.setData([]);
+    showKlineMessage(`kline gagal: ${e.message}`);
+  }
+}
+function updateCountdown(){ const now=new Date(); const utcNow=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate(),now.getUTCHours(),now.getUTCMinutes(),now.getUTCSeconds()); let intervalSec=curTF==='D'?86400:parseInt(curTF)*60; let nextClose; if(curTF==='D'){ nextClose=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1,0,0,0); } else { const elapsed=Math.floor(utcNow/1000)%intervalSec; nextClose=utcNow+(intervalSec-elapsed)*1000; } const diff=Math.max(0,Math.floor((nextClose-utcNow)/1000)); const m=Math.floor(diff/60).toString().padStart(2,'0'); const s=(diff%60).toString().padStart(2,'0'); const label=curTF==='D'?'1D':curTF==='60'?'1H':curTF==='240'?'4H':curTF+'m'; document.getElementById('countdown').textContent=`${label} CLOSE ${m}:${s}`; document.getElementById('utcLabel').textContent=`UTC ${now.getUTCHours().toString().padStart(2,'0')}:${now.getUTCMinutes().toString().padStart(2,'0')}:${now.getUTCSeconds().toString().padStart(2,'0')}`; try{ const wibFmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true,day:'2-digit',month:'short'}); const parts=wibFmt.formatToParts(now); const get=t=>parts.find(p=>p.type===t)?.value||''; document.getElementById('wibLabel').textContent=`${get('hour')}:${get('minute')}:${get('second')} ${get('dayPeriod')?.toUpperCase()||''} | ${get('day')} ${get('month')}`; }catch{} try{ const utcSec=now.getUTCHours()*3600+now.getUTCMinutes()*60+now.getUTCSeconds(); const sessions=[{id:'SYD',open:22*3600,close:7*3600},{id:'TOK',open:0*3600,close:9*3600},{id:'LON',open:8*3600,close:17*3600},{id:'NY',open:13*3600,close:22*3600}]; sessions.forEach(sess=>{ const isOpen=sess.close>sess.open?(utcSec>=sess.open&&utcSec<sess.close):(utcSec>=sess.open||utcSec<sess.close); let targetSec=isOpen?sess.close:sess.open; let diffSec=targetSec-utcSec; if(diffSec<0) diffSec+=86400; const hh=Math.floor(diffSec/3600); const mm=Math.floor((diffSec%3600)/60); const ss=diffSec%60; const el=document.getElementById('sess'+sess.id); const cdEl=document.getElementById('sess'+sess.id+'_cd'); if(el&&cdEl){ el.classList.toggle('open',isOpen); cdEl.textContent=`${hh.toString().padStart(2,'0')}:${mm.toString().padStart(2,'0')}:${ss.toString().padStart(2,'0')}`; cdEl.style.color=isOpen?'#22c55e':'#64748b'; } }); }catch{} }
+function setFromPrice(){ if(lastPrice>0) document.getElementById('rrEntry').value=lastPrice.toFixed(2); updateRR(); }
+function setFromTopWall(){ const w=wallsData[curEx]?.[curSym]; if(w?.topWall?.age>=5000){ document.getElementById('rrTarget').value=w.topWall.price.toFixed(2); updateRR(); } else alert('Tunggu Top Wall 5 detik dulu!'); }
+function updateRR(){ const entry=parseFloat(document.getElementById('rrEntry').value)||0; const stop=parseFloat(document.getElementById('rrStop').value)||0; const target=parseFloat(document.getElementById('rrTarget').value)||0; if(entry===0||stop===0||target===0){ document.getElementById('rrStats').innerHTML='CLEAN MODE - BOX DOANG'; updateRROverlay(); return; } const isLong=target>entry; const risk=Math.abs(entry-stop); const reward=Math.abs(target-entry); const rr=risk>0?(reward/risk):0; const color=rr>=2?'green':rr>=1?'yellow':'red'; document.getElementById('rrStats').innerHTML=`<div><b class="${color}">${isLong?'LONG':'SHORT'} RR ${rr.toFixed(2)}</b></div><div>ENTRY $${entry.toLocaleString()}</div><div class="red">STOP -$${risk.toFixed(2)}</div><div class="green">TARGET +$${reward.toFixed(2)}</div>`; updateRROverlay(); }
+let rrBoxPos={left:30,width:32}; let rrLocked=false; let rrAnchorTime=null;
+function toggleLock(){ rrLocked=!rrLocked; updateRROverlay(); }
+function updateRROverlay(){ const overlay=document.getElementById('rrOverlay'); overlay.innerHTML=''; const entry=parseFloat(document.getElementById('rrEntry').value)||0; const stop=parseFloat(document.getElementById('rrStop').value)||0; const target=parseFloat(document.getElementById('rrTarget').value)||0; if(entry===0||stop===0||target===0) return; try{ const eC=candleSeries.priceToCoordinate(entry); const sC=candleSeries.priceToCoordinate(stop); const tC=candleSeries.priceToCoordinate(target); if(eC===null||sC===null||tC===null) return; let minC=Math.min(eC,sC,tC); let maxC=Math.max(eC,sC,tC); let h=maxC-minC; if(h<40){ const c=(eC+sC+tC)/3; minC=c-20; maxC=c+20; h=40; } const container=document.createElement('div'); container.className='rrContainer'; container.style.top=minC+'px'; container.style.height=h+'px'; container.style.left=rrBoxPos.left+'%'; container.style.width=rrBoxPos.width+'%'; const gTop=Math.min(eC,tC); const gBot=Math.max(eC,tC); const rTop=Math.min(eC,sC); const rBot=Math.max(eC,sC); const gb=document.createElement('div'); gb.className='rrBox green'; gb.style.cssText=`position:absolute;top:${gTop-minC}px;height:${Math.max(8,gBot-gTop)}px;width:100%;left:0`; const rb=document.createElement('div'); rb.className='rrBox red'; rb.style.cssText=`position:absolute;top:${rTop-minC}px;height:${Math.max(8,rBot-rTop)}px;width:100%;left:0`; container.appendChild(gb); container.appendChild(rb); overlay.appendChild(container); }catch{} }
+let rectBoxesByCoin={}; let rectBoxes=[]; let rectIdCounter=0; let rectAnchorTime=null; let rectLocked=false; let rectDeselected=false;
+function getRectBoxesForCurrentCoin(){ if(!rectBoxesByCoin[curSym]) rectBoxesByCoin[curSym]=[]; return rectBoxesByCoin[curSym]; }
+function openRect(){ let price=lastPrice||80000; const top=price*1.005; const bottom=price*0.995; rectAnchorTime=Date.now()/1000; const id=++rectIdCounter; const nr={id:id,top:top,bottom:bottom,left:35,width:25,anchorTime:rectAnchorTime,symbol:curSym}; getRectBoxesForCurrentCoin().push(nr); updateRectOverlay(); }
+function updateRectOverlay(){ document.querySelectorAll('.rectContainer').forEach(el=>el.remove()); const boxes=getRectBoxesForCurrentCoin(); rectBoxes=boxes; if(boxes.length===0) return; const chartEl=document.getElementById('chart'); boxes.forEach(rect=>{ try{ const tC=candleSeries.priceToCoordinate(rect.top); const bC=candleSeries.priceToCoordinate(rect.bottom); if(tC===null||bC===null) return; let minC=Math.min(tC,bC); let maxC=Math.max(tC,bC); let h=Math.max(30,maxC-minC); const c=document.createElement('div'); c.className='rectContainer'; c.style.top=minC+'px'; c.style.height=h+'px'; c.style.left=rect.left+'%'; c.style.width=rect.width+'%'; const b=document.createElement('div'); b.className='rectBox'; b.style.height='100%'; b.style.width='100%'; c.appendChild(b); if(!rectDeselected){ ['tl','tr','bl','br','tm','bm','ml','mr'].forEach(pos=>{ const hd=document.createElement('div'); hd.className='rectHandle '+pos; hd.onmousedown=(e)=>{ startRectResize(e,pos,rect); e.stopPropagation(); e.preventDefault(); }; c.appendChild(hd); }); } c.onmousedown=(e)=>{ if(rectLocked) return; if(e.target.classList.contains('rectHandle')) return; const rectEl=document.getElementById('chart'); const r=rectEl.getBoundingClientRect(); dragState={type:'rectMove',rectId:rect.id,startX:e.clientX-r.left,startY:e.clientY-r.top,startLeft:rect.left,startTop:rect.top,startBottom:rect.bottom}; e.preventDefault(); }; c.oncontextmenu=(e)=>{ e.preventDefault(); if(confirm('Delete RECT?')){ const idx=getRectBoxesForCurrentCoin().findIndex(x=>x.id===rect.id); if(idx>=0) getRectBoxesForCurrentCoin().splice(idx,1); updateRectOverlay(); } return false; }; chartEl.appendChild(c); }catch{} }); }
+function startRectResize(e,pos,rect){ const chartEl=document.getElementById('chart'); const r=chartEl.getBoundingClientRect(); dragState={type:'rectResize',rectId:rect.id,pos:pos,startX:e.clientX-r.left,startY:e.clientY-r.top,startLeft:rect.left,startWidth:rect.width,startTop:rect.top,startBottom:rect.bottom}; e.preventDefault(); e.stopPropagation(); }
+function toggleRect(){ rectDeselected=!rectDeselected; document.getElementById('btnRect').style.opacity=rectDeselected?'0.4':'1'; document.getElementById('btnRect').textContent=rectDeselected?'RECT OFF':'RECT'; updateRectOverlay(); }
+function clearAll(){ if(confirm('CLEAR ALL? (RR + RECT + TOP WALL line)')){ document.getElementById('rrEntry').value=''; document.getElementById('rrStop').value=''; document.getElementById('rrTarget').value=''; document.getElementById('rrStats').innerHTML='Cleared - CLEAN MODE'; document.getElementById('rrOverlay').innerHTML=''; rectBoxesByCoin[curSym]=[]; document.querySelectorAll('.rectContainer').forEach(el=>el.remove()); closeRR(); if(topWallPriceLine){ try{candleSeries.removePriceLine(topWallPriceLine);}catch{} topWallPriceLine=null; } } }
+function closeRR(){ document.getElementById('rrPanel').classList.remove('show'); rrMode=null; document.getElementById('btnLong').classList.remove('active'); document.getElementById('btnShort').classList.remove('active'); document.getElementById('rrOverlay').innerHTML=''; }
+function openRR(mode){ rrMode=mode; document.getElementById('rrPanel').classList.add('show'); document.getElementById('rrTitle').textContent=mode==='long'?'LONG - CLEAN':'SHORT - CLEAN'; document.getElementById('btnLong').classList.toggle('active',mode==='long'); document.getElementById('btnShort').classList.toggle('active',mode==='short'); if(lastPrice>0&&!document.getElementById('rrEntry').value){ document.getElementById('rrEntry').value=lastPrice.toFixed(2); if(mode==='long'){ document.getElementById('rrStop').value=(lastPrice*0.992).toFixed(2); document.getElementById('rrTarget').value=(lastPrice*1.016).toFixed(2); } else { document.getElementById('rrStop').value=(lastPrice*1.008).toFixed(2); document.getElementById('rrTarget').value=(lastPrice*0.984).toFixed(2); } updateRR(); } }
+document.getElementById('btnLong').onclick=()=>openRR('long'); document.getElementById('btnShort').onclick=()=>openRR('short');
+document.getElementById('btnClearRR').onclick=()=>{ document.getElementById('rrEntry').value=''; document.getElementById('rrStop').value=''; document.getElementById('rrTarget').value=''; document.getElementById('rrStats').innerHTML='Cleared - CLEAN MODE'; document.getElementById('rrOverlay').innerHTML=''; closeRR(); };
+['rrEntry','rrStop','rrTarget','rrQty'].forEach(id=>{ document.getElementById(id).addEventListener('input',updateRR); });
+window.addEventListener('mousemove',(e)=>{ if(!dragState) return; try{ const chartEl=document.getElementById('chart'); const rect=chartEl.getBoundingClientRect(); const x=e.clientX-rect.left; const y=e.clientY-rect.top; const w=rect.width; if(dragState.type==='rectMove'){ const rct=rectBoxes.find(r=>r.id===dragState.rectId); if(!rct) return; const dx=((x-dragState.startX)/w)*100; rct.left=Math.max(0,Math.min(75,dragState.startLeft+dx)); const cur=candleSeries.coordinateToPrice(y); const st=candleSeries.coordinateToPrice(dragState.startY); if(cur&&st){ const d=cur-st; rct.top=dragState.startTop+d; rct.bottom=dragState.startBottom+d; } updateRectOverlay(); } else if(dragState.type==='rectResize'){ const rct=rectBoxes.find(r=>r.id===dragState.rectId); if(!rct) return; const dx=((x-dragState.startX)/w)*100; const pos=dragState.pos; if(pos.includes('l')||pos==='ml'){ const nl=dragState.startLeft+dx; const nw=dragState.startWidth-dx; if(nw>5&&nw<60){ rct.left=Math.max(0,nl); rct.width=nw; } } else if(pos.includes('r')||pos==='mr'){ const nw=dragState.startWidth+dx; if(nw>5&&nw<60) rct.width=nw; } const cur=candleSeries.coordinateToPrice(y); if(cur){ if(pos.includes('t')||pos==='tm') rct.top=cur; else if(pos.includes('b')||pos==='bm') rct.bottom=cur; } updateRectOverlay(); } }catch{} });
+window.addEventListener('mouseup',()=>{ dragState=null; const ch=document.getElementById('chart'); if(ch) ch.style.cursor='default'; });
+async function fetchStatus(){
+  try{
+    let data;
+    if(useBinary){
+      try{
+        const r=await fetch('/api/status/binary');
+        const buf=await r.arrayBuffer();
+        const dec=pako.inflate(new Uint8Array(buf),{to:'string'});
+        data=JSON.parse(dec);
+      }catch{
+        const r=await fetch('/api/status');
+        data=await r.json();
+      }
+    }else{
+      const r=await fetch('/api/status');
+      data=await r.json();
+    }
+    const applyPrices=(src,dst)=>{ if(!src) return; Object.keys(src).forEach(k=>{ const sh=shortName(k); const v=parseFloat(src[k]); if(v>0) prices[dst][sh]=v; }); };
+    applyPrices(data.bybit,"BYBIT");
+    applyPrices(data.binance,"BINANCE");
+    applyPrices(data.okx,"OKX");
+    applyPriceFreshness(data);
+    const applyWalls=(src,dst)=>{ if(!src) return; Object.keys(src).forEach(k=>{ const sh=shortName(k); if(src[k]?.topWall) wallsData[dst][sh]=src[k]; }); };
+    applyWalls(data.bybitWalls,"BYBIT");
+    applyWalls(data.binanceWalls,"BINANCE");
+    applyWalls(data.okxWalls,"OKX");
+    if(data.ping){
+      const map={bybit:'pingBYBIT',binance:'pingBINANCE',okx:'pingOKX'};
+      Object.keys(data.ping).forEach(ex=>{
+        const el=document.getElementById(map[ex]);
+        if(el){
+          const ms=data.ping[ex];
+          let st='HEALTHY';
+          if(ms>5000) st='LAG';
+          else if(ms>1000) st='SLOW';
+          else if(ms>300) st='STABLE';
+          el.textContent=ex.toUpperCase()+' '+ms+'ms '+st;
+          el.className='ping '+st;
+        }
+      });
+    }
+    const pr=prices[curEx][curSym]||0;
+    lastPrice=pr;
+    document.getElementById('price').textContent=fmtPrice(pr);
+    buildCoinListRight();
+    renderWalls();
+    updateRROverlay();
+    updateRectOverlay();
+  }catch{}
+}
+function setTopWallPriceLine(price,side,usd){ if(!candleSeries) return; if(lastTopWallPrice===price&&lastTopWallUsd===usd&&topWallPriceLine) return; if(topWallPriceLine){ try{candleSeries.removePriceLine(topWallPriceLine);}catch{} topWallPriceLine=null; } let volText; if(usd>=1000000) volText=(usd/1000000).toFixed(2)+'M'; else if(usd>=1000) volText=(usd/1000).toFixed(0)+'K'; else volText=usd.toFixed(0); topWallPriceLine=candleSeries.createPriceLine({price:price,color:'#fbbf24',lineWidth:2,lineStyle:2,axisLabelVisible:true,title:`${side.toUpperCase()} ${volText}`}); lastTopWallPrice=price; lastTopWallUsd=usd; }
+function clearTopWallPriceLine(){ if(topWallPriceLine){ try{candleSeries.removePriceLine(topWallPriceLine);}catch{} topWallPriceLine=null; lastTopWallPrice=null; lastTopWallUsd=null; } }
+function renderWalls(){ const w=wallsData[curEx]?.[curSym]; const topEl=document.getElementById('topWall'), top6El=document.getElementById('top6'); if(!w||!w.topWall){ topEl.innerHTML='Waiting...'; top6El.innerHTML='--'; clearTopWallPriceLine(); return; } const topUsd=w.topWall.usd; let topVolText; if(topUsd>=1000000) topVolText=(topUsd/1000000).toFixed(2)+'M'; else topVolText=(topUsd/1000).toFixed(0)+'K'; if(w.topWall.age>=5000){ setTopWallPriceLine(w.topWall.price,w.topWall.side,topUsd); let topPriceText=w.topWall.price>=1?w.topWall.price.toFixed(2):w.topWall.price.toFixed(5); topEl.innerHTML=`<div class="wall top" onclick="useWallAs(${w.topWall.price})"><span>${w.topWall.side.toUpperCase()} $${topPriceText} <span class=badge>${topVolText}</span></span><span style="color:#fbbf24;font-size:10px">LIVE</span></div>`; } else { clearTopWallPriceLine(); topEl.innerHTML=`<div class="wall top" style="opacity:0.6;border-color:#334155"><span>${w.topWall.side.toUpperCase()} $${w.topWall.price.toLocaleString()} <span class=badge>${(topUsd/1000).toFixed(0)}k | ${(w.topWall.age/1000).toFixed(1)}s</span></span></div>`; } top6El.innerHTML=(w.top6||[]).map(x=>{ let usdToUse=x.usd; if(Math.abs(x.price-w.topWall.price)<0.01) usdToUse=topUsd; const usdBadge=usdToUse>=1000000?(usdToUse/1000000).toFixed(2)+'M':(usdToUse/1000).toFixed(0)+'k'; let priceText=x.price>=1?x.price.toFixed(2):x.price.toFixed(5); return `<div class="wall ${x.side}" onclick="useWallAs(${x.price})"><span>${x.side.toUpperCase()} $${priceText}</span><span class=badge>${usdBadge}</span></div>`; }).join(''); }
+function useWallAs(price){ const w=wallsData[curEx]?.[curSym]; if(w?.topWall&&w.topWall.age<5000) return; if(!document.getElementById('rrPanel').classList.contains('show')) openRR('long'); if(!document.getElementById('rrEntry').value) document.getElementById('rrEntry').value=price.toFixed(2); else document.getElementById('rrTarget').value=price.toFixed(2); updateRR(); }
+document.getElementById('exSel').onchange=e=>{ curEx=e.target.value; curSym=shortName(COINS[curEx][0]); document.getElementById('pair').textContent=curSym+'/USDT'; clearTopWallPriceLine(); isFirstKlineLoad=true; buildCoinListRight(); fetchKlines(true); renderWalls(); };
+document.querySelectorAll('.tfBtn').forEach(btn=>{ btn.onclick=()=>{ document.querySelectorAll('.tfBtn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); curTF=btn.dataset.tf; isFirstKlineLoad=true; fetchKlines(true); }; });
+const binaryBtn=document.getElementById('binaryBtn'); if(binaryBtn){ binaryBtn.onclick=()=>{ useBinary=!useBinary; binaryBtn.innerText=useBinary?'BINARY':'JSON'; binaryBtn.style.background=useBinary?'#fbbf24':'#222'; binaryBtn.style.color=useBinary?'#000':'#fff'; binaryBtn.classList.toggle('json',!useBinary); }; }
+loadCoins(); setInterval(fetchStatus,800); fetchStatus(); setInterval(refreshPriceFreshness,1000); setInterval(()=>fetchKlines(false),30000); setInterval(updateCountdown,1000); updateCountdown(); setInterval(()=>{ if(assetTab==='saham') loadSaham(); },30000);
+</script>
+</body></html>
