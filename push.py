@@ -14,6 +14,6 @@ if not pesan:
     pesan = "update"
 jalanin(f'git commit -m "{pesan}"')
 jalanin("git pull origin main")
-jalanin("git push origin main")
+jalanin("git push -u origin main")
 print("PUSH SELESAI...")
 # END - PUSH PY
