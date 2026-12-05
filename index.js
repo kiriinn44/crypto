@@ -219,7 +219,7 @@ async function fetchOKX(){
   okxBusy = true;
   const t0 = Date.now();
   try{
-    for(let i = 0; i < OKX_PARALLEL){
+    for(let i = 0; i < OKX_SYMS.length; i += OKX_PARALLEL){
       const chunk = OKX_SYMS.slice(i, i + OKX_PARALLEL);
       await Promise.all(chunk.map(s => fetchOKXOne(s)));
     }
