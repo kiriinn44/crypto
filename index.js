@@ -22,10 +22,6 @@ let walls = { bybitWalls:{}, binanceWalls:{}, okxWalls:{} };
 let ping = { bybit:0, binance:0, okx:0 };
 let hist = {};
 
-// ================= SAHAM - DARI PYTHON CRON JOB, BUKAN DARI FILE D:\ LAGI! =================
-let sahamData = { update_terakhir: 'Belum ada data, Cron Job belum jalan', ihsg: { harga: 0, change_pct: null }, saham: [] };
-// ================================================================================
-
 function updatePrice(exchange, sym, rawPrice){
   const price = parseFloat(rawPrice);
   if(!Number.isFinite(price)||price<=0) throw new Error("Invalid price in orderbook response");
@@ -259,7 +255,7 @@ app.get('/api/kline', async (req,res)=>{ try{
 // Kalo di Render lu belum set Env, ini bakal undefined, jadi request ditolak semua (aman!)
 const SECRET = process.env.SCRAPER_SECRET;
 // 4. Tempat nyimpen data terakhir (di RAM)
-let dataTerakhir = { update_terakhir: "Belum ada data", ihsg: { harga: 0, change_pct: 0 }, saham: [] };
+let dataTerakhir = { update_terakhir: "Belum ada data", ihsg: { harga: 0, change_pct: null }, saham: [] };
 // === ENDPOINT POST: BUAT NGIRIM DATA, HARUS DIKUNCI! ===
 app.post("/api/saham", (req, res) => {
   // SATPAM: Cek kunci
@@ -287,4 +283,4 @@ app.get("/api/saham", (req, res) => {
   res.json(dataTerakhir);
 });
 
-app.listen(PORT, ()=> console.log('SUWEGI V3.2.6 CLEAN 3EX port '+PORT+' - BYBIT 10 KOIN'));+
+app.listen(PORT, ()=> console.log('SUWEGI V3.2.6 CLEAN 3EX port '+PORT+' - BYBIT 10 KOIN'));
