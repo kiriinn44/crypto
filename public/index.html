@@ -246,8 +246,185 @@ updateJamSuwegi(); // jalanin sekali langsung, biar gak nunggu 1 detik
 // END - JAM HEADER SUWEGI + NAMA HARI INDONESIA
 
 function switchAssetTab(tab){ assetTab=tab; document.getElementById('tabCrypto').classList.toggle('active', tab==='crypto'); document.getElementById('tabSaham').classList.toggle('active', tab==='saham'); document.getElementById('cryptoWrap').style.display = tab==='crypto' ? 'block' : 'none'; document.getElementById('sahamWrap').style.display = tab==='saham' ? 'block' : 'none'; document.getElementById('coinListRightTitle').style.display = tab==='crypto' ? 'flex' : 'none'; document.getElementById('sahamMeta').style.display = tab==='saham' ? 'flex' : 'none'; document.getElementById('sahamSearch').style.display = tab==='saham' ? 'block' : 'none'; document.getElementById('ihsgBar').style.display = tab==='saham' ? 'flex' : 'none'; if(tab==='saham') loadSaham(); }
-async function loadSaham(){ try{ const r=await fetch('/api/saham'); const j=await r.json(); sahamList=j.saham||[]; const ih=j.ihsg; const ihsgVal=document.getElementById('ihsgVal'); const pctEl=document.getElementById('ihsgPct'); const harga=Number(ih&&ih.harga); const change=Number(ih&&ih.change_pct); const hasData=ih&&ih.harga!==null&&ih.harga!==undefined&&ih.harga!==''&&harga>0&&ih.change_pct!==null&&ih.change_pct!==undefined&&ih.change_pct!==''&&Number.isFinite(change); if(hasData){ const naik=change>=0; ihsgVal.textContent='Rp '+harga.toLocaleString('id-ID'); ihsgVal.style.color='#c8d6e5'; pctEl.textContent=(naik?'+':'')+ih.change_pct+'%'; pctEl.style.color=naik?'#22c55e':'#ef4444'; }else{ ihsgVal.textContent='-'; pctEl.textContent='-'; ihsgVal.style.color='#64748b'; pctEl.style.color='#64748b'; } document.getElementById('sahamUpdate').textContent='Update: '+(j.update_terakhir||'-'); document.getElementById('sahamCount').textContent=sahamList.length+' saham'; renderSahamList(); }catch(e){ document.getElementById('sahamList').innerHTML='Gagal memuat saham: '+e.message; } }
-function renderSahamList(){ const q=(document.getElementById('sahamSearch').value||'').toLowerCase().trim(); const el=document.getElementById('sahamList'); const filtered=sahamList.filter(s=>!q||s.kode.toLowerCase().includes(q)||(s.nama||'').toLowerCase().includes(q)); if(filtered.length===0){ el.innerHTML='Tidak ada saham yang cocok.'; return; } el.innerHTML=filtered.map(s=>{ const hasChange=s.change_pct!==null&&s.change_pct!==undefined; const naik=hasChange&&s.change_pct>=0; const warna=hasChange?(naik?'#22c55e':'#ef4444'):'#64748b'; const label=hasChange?(naik?'+':'')+s.change_pct+'%':'-'; const harga=s.harga===null||s.harga===undefined?'-':'Rp '+s.harga.toLocaleString('id-ID'); return `<div class="coinR"><div><div class="n">${s.kode} <span class="sahamSub">${s.nama}</span></div></div><div class="p" style="color:${warna}">${label}<br><span style="font-size:11px;color:#c8d6e5">${harga}</span></div></div>`; }).join(''); }
+//saham
+// === FIX AUDIT META: Helper anti-XSS + format ===
+let sahamAbort = null;
+let sahamLastOk = 0;
+let sahamLastUpdateText = "-"; // <-- Simpan update_terakhir asli, biar label STALE tidak numpuk
+
+function escapeHtml(str){
+  return String(str ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+
+function formatPct(v){
+  // FIX: null / undefined / "" langsung return null, jangan jadi +0.00% nipu
+  // Number(null) itu 0, jadi harus cek dulu sebelum Number()
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  if (!Number.isFinite(n)) return null;
+  return (n >= 0 ? "+" : "") + n.toFixed(2) + "%";
+}
+
+// Parse "08 Des 2026 17:40:50" (format dari Worker formatWIB) jadi Date
+// Kenapa perlu? Karena STALE harus dari umur DATA, bukan dari umur FETCH
+function parseWIBIndonesia(str){
+  if (!str) return null;
+  const bulanMap = { Jan:0, Feb:1, Mar:2, Apr:3, Mei:4, Jun:5, Jul:6, Agu:7, Sep:8, Okt:9, Nov:10, Des:11 };
+  // Contoh: "08 Des 2026 17:40:50" atau "08 Des 2026, 17:40:50"
+  const m = String(str).match(/(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (!m) return null;
+  const bln = bulanMap[m[2].slice(0,3)];
+  if (bln === undefined) return null;
+  // WIB = UTC+7, jadi bikin Date UTC lalu kurang 7 jam biar akurat
+  const utc = Date.UTC(Number(m[3]), bln, Number(m[1]), Number(m[4]), Number(m[5]), Number(m[6] || 0));
+  return new Date(utc - 7 * 60 * 60 * 1000);
+}
+
+function hitungUmurDataMenit(updateTerakhirStr){
+  const t = parseWIBIndonesia(updateTerakhirStr);
+  if (!t) return null;
+  return Math.floor((Date.now() - t.getTime()) / 60000);
+}
+
+async function loadSaham(){
+  if (sahamAbort) sahamAbort.abort();
+  sahamAbort = new AbortController();
+  const signal = sahamAbort.signal;
+
+  try{
+    const r = await fetch("/api/saham", { signal });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    sahamList = j.saham || [];
+    sahamLastOk = Date.now();
+    // Simpan update_terakhir asli, jangan baca dari textContent yang sudah kotor
+    sahamLastUpdateText = j.update_terakhir || "-";
+
+    const ih = j.ihsg;
+    const ihsgVal = document.getElementById("ihsgVal");
+    const pctEl = document.getElementById("ihsgPct");
+
+    const harga = Number(ih && ih.harga);
+    const hasHarga = ih && ih.harga !== null && ih.harga !== undefined && ih.harga !== "" && Number.isFinite(harga) && harga > 0;
+    const change = Number(ih && ih.change_pct);
+    const hasChange = ih && ih.change_pct !== null && ih.change_pct !== undefined && ih.change_pct !== "" && Number.isFinite(change);
+
+    if (hasHarga) {
+      ihsgVal.textContent = "Rp " + harga.toLocaleString("id-ID");
+      ihsgVal.style.color = "#c8d6e5";
+    } else {
+      ihsgVal.textContent = "-";
+      ihsgVal.style.color = "#64748b";
+    }
+
+    if (hasChange) {
+      pctEl.textContent = formatPct(ih.change_pct) || "-";
+      pctEl.style.color = change >= 0 ? "#22c55e" : "#ef4444";
+    } else {
+      pctEl.textContent = "-";
+      pctEl.style.color = "#64748b";
+    }
+
+    // STALE dari umur DATA, bukan dari fetch. Kalau data >15 menit, kasih STALE.
+    const umur = hitungUmurDataMenit(sahamLastUpdateText);
+    const elUpdate = document.getElementById("sahamUpdate");
+    if (elUpdate) {
+      if (umur !== null && umur > 15) {
+        elUpdate.textContent = "Update: " + sahamLastUpdateText + " (STALE / BASI " + umur + " menit - Worker 401 / belum update)";
+        elUpdate.style.color = "#f87171";
+      } else {
+        elUpdate.textContent = "Update: " + sahamLastUpdateText;
+        elUpdate.style.color = "";
+      }
+    }
+    renderSahamList();
+  }catch(e){
+    if (e.name === "AbortError") return;
+
+    // FIX: Jangan baca textContent lama yang sudah ada (STALE...), baca variabel bersih
+    // Biar label tidak numpuk: (STALE...) (STALE...) (STALE...)
+    const umur = hitungUmurDataMenit(sahamLastUpdateText);
+    const elUpdate = document.getElementById("sahamUpdate");
+    if (elUpdate) {
+      // Kalau data memang sudah tua (>15 menit) ATAU fetch sudah lama gagal, baru STALE
+      if (umur !== null && umur > 15) {
+        elUpdate.textContent = "Update: " + sahamLastUpdateText + " (STALE / BASI " + umur + " menit - Render 502 / gagal)";
+      } else if (!sahamLastOk || (Date.now() - sahamLastOk > 5 * 60 * 1000)) {
+        elUpdate.textContent = "Update: " + sahamLastUpdateText + " (gagal refresh, tampil data lama)";
+      } else {
+        elUpdate.textContent = "Update: " + sahamLastUpdateText + " (gagal refresh, tampil data lama)";
+      }
+      elUpdate.style.color = "#f87171";
+    }
+
+    if (!sahamList || sahamList.length === 0) {
+      document.getElementById("sahamList").innerHTML = "Gagal memuat saham: " + escapeHtml(e.message);
+    } else {
+      renderSahamList();
+    }
+  }
+}
+
+function renderSahamList(){
+  const q = (document.getElementById("sahamSearch").value || "").toLowerCase().trim();
+  const el = document.getElementById("sahamList");
+
+  // Sort: GAGAL (harga 0) paling bawah, sisanya sort change_pct besar ke kecil
+  // Stooq (harga valid, change null) JANGAN dianggap GAGAL, dia di tengah, bukan bawah
+  const sorted = [...sahamList].sort((a, b) => {
+    const aGagal = !a.harga; // cuma harga 0 yang GAGAL, bukan change null
+    const bGagal = !b.harga;
+    if (aGagal !== bGagal) return aGagal ? 1 : -1;
+    const ac = Number(a.change_pct);
+    const bc = Number(b.change_pct);
+    const aPct = Number.isFinite(ac) && a.change_pct !== null && a.change_pct !== "" ? ac : -999;
+    const bPct = Number.isFinite(bc) && b.change_pct !== null && b.change_pct !== "" ? bc : -999;
+    return bPct - aPct;
+  });
+
+  const filtered = sorted.filter(s => !q || s.kode.toLowerCase().includes(q) || (s.nama || "").toLowerCase().includes(q));
+
+  const countEl = document.getElementById("sahamCount");
+  if (countEl) {
+    countEl.textContent = q ? filtered.length + " dari " + sahamList.length + " saham" : sahamList.length + " saham";
+  }
+
+  if (filtered.length === 0) { el.innerHTML = "Tidak ada saham yang cocok."; return; }
+
+  el.innerHTML = filtered.map(s => {
+    // FIX: GAGAL cuma kalau harga 0. Kalau harga valid tapi change null (Stooq), itu BUKAN GAGAL.
+    // Tampil "-" abu-abu, bukan merah GAGAL yang bikin panik.
+    // Default status STABIL, bukan GAGAL, biar backend lama tanpa status tidak merah semua.
+    const hargaValid = s.harga !== null && s.harga !== undefined && Number(s.harga) > 0;
+    const rawStatus = s.status || "STABIL";
+    const status = !hargaValid ? "GAGAL" : rawStatus;
+    const hasChange = s.change_pct !== null && s.change_pct !== undefined && s.change_pct !== "" && Number.isFinite(Number(s.change_pct));
+    const naik = hasChange && Number(s.change_pct) >= 0;
+
+    let warna = "#64748b";
+    let label = "-";
+    let labelStatus = status;
+    if (!hargaValid) {
+      warna = "#ef4444";
+      label = "GAGAL";
+      labelStatus = "GAGAL";
+    } else if (hasChange) {
+      warna = naik ? "#22c55e" : "#ef4444";
+      label = formatPct(s.change_pct) || "-";
+      labelStatus = status;
+    } else {
+      // Harga valid, change null (Stooq fallback) -> abu-abu "-", bukan merah GAGAL
+      warna = "#64748b";
+      label = "-";
+      labelStatus = status === "GAGAL" ? "STABIL" : status;
+    }
+
+    const hargaText = !hargaValid ? "-" : "Rp " + Number(s.harga).toLocaleString("id-ID");
+
+    return `<div class="coinR"><div><div class="n">${escapeHtml(s.kode)} <span class="sahamSub">${escapeHtml(s.nama)}</span> <span class="sahamSub" style="color:${warna}">[${escapeHtml(labelStatus)}]</span></div></div><div class="p" style="color:${warna}">${label}<br><span style="font-size:11px;color:#c8d6e5">${hargaText}</span></div></div>`;
+  }).join("");
+}
+//end
 function shortName(s){ if(!s) return ""; let x=String(s).toUpperCase().trim(); if(x==="USDT") return "USDT"; if(x==="BTC") return "BTC"; return x.replace("_USDT","").replace("-USDT","").replace("USDT",""); }
 function fmtPrice(pr){ if(pr>=1000) return '$'+pr.toFixed(2); if(pr>=1) return '$'+pr.toFixed(3); if(pr>=0.01) return '$'+pr.toFixed(5); if(pr>=0.0001) return '$'+pr.toFixed(6); if(pr>=0.000001) return '$'+pr.toFixed(8); if(pr>0) return '$'+pr.toFixed(10); return '$0'; }
 function isPriceStale(exchange,sym){ const updatedAt=priceLastUpdate[exchange]?.[sym]; return stalePrices[exchange]?.[sym]===true||(Number.isFinite(updatedAt)&&Date.now()-updatedAt>10000); }
