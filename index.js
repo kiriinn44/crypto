@@ -23,7 +23,7 @@ let ping = { bybit:0, binance:0, okx:0 };
 let hist = {};
 
 // ================= SAHAM - DARI PYTHON CRON JOB, BUKAN DARI FILE D:\ LAGI! =================
-let sahamData = { update_terakhir: 'Belum ada data, Cron Job belum jalan', ihsg: { harga: 0, change_pct: 0 }, saham: [] };
+let sahamData = { update_terakhir: 'Belum ada data, Cron Job belum jalan', ihsg: { harga: 0, change_pct: null }, saham: [] };
 // ================================================================================
 
 function updatePrice(exchange, sym, rawPrice){
@@ -255,18 +255,36 @@ app.get('/api/kline', async (req,res)=>{ try{
   });
   res.json(out);
 }catch(e){ res.status(502).json({error:'kline gagal', detail:e.message}); } });
+// 3. KUNCI RAHASIA, ambil dari Env Render, JANGAN di-hardcode!
+// Kalo di Render lu belum set Env, ini bakal undefined, jadi request ditolak semua (aman!)
+const SECRET = process.env.SCRAPER_SECRET;
+// 4. Tempat nyimpen data terakhir (di RAM)
+let dataTerakhir = { update_terakhir: "Belum ada data", ihsg: { harga: 0, change_pct: 0 }, saham: [] };
+// === ENDPOINT POST: BUAT NGIRIM DATA, HARUS DIKUNCI! ===
+app.post("/api/saham", (req, res) => {
+  // SATPAM: Cek kunci
+  if (!SECRET || req.headers["x-scraper-secret"] !== SECRET) {
+    console.log("DITOLAK! Ada yang nyoba kirim data palsu tanpa kunci!");
+    return res.status(401).json({ error: "Unauthorized, mana kuncinya?" });
+  }
 
-// ================= SAHAM - ENDPOINT BARU! =================
-// POST = Buat nerima dari Python Cron Job
-app.post('/api/saham', (req, res) => {
-  sahamData = req.body;
-  console.log('Saham update diterima:', sahamData.update_terakhir);
+  // Kalo kunci bener, baru simpen
+  const data = req.body;
+  // Pengaman tambahan: kalo data kosong, jangan timpa!
+  if (!data || !data.saham || data.saham.length < 10) {
+    console.log("DITOLAK! Data kosong / zonk, data lama dipertahankan");
+    return res.status(400).json({ error: "Data kosong" });
+  }
+
+  dataTerakhir = data;
+  console.log(`Data asli diterima, ${data.saham.length} saham, update: ${data.update_terakhir}`);
   res.json({ ok: true });
 });
-// GET = Buat ngasih ke frontend (sama kayak dulu!)
-app.get('/api/saham', (req, res) => {
-  res.json(sahamData);
-});
-// ==========================================================
 
-app.listen(PORT, ()=> console.log('SUWEGI V3.2.6 CLEAN 3EX port '+PORT+' - BYBIT 10 KOIN'));
+// === ENDPOINT GET: BUAT BACA DATA, BOLEH DIBUKA! ===
+// Ini yang dipanggil index.html lu buat nampilin ke pengunjung
+app.get("/api/saham", (req, res) => {
+  res.json(dataTerakhir);
+});
+
+app.listen(PORT, ()=> console.log('SUWEGI V3.2.6 CLEAN 3EX port '+PORT+' - BYBIT 10 KOIN'));+

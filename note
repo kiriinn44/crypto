@@ -50,3 +50,5 @@ systemctl is-enabled pm2-ryn
 npm list --depth=0
 ------------------------------------------------------------
 watch -n 1 'curl -s "https://api.bybit.com/v5/market/orderbook?category=linear&symbol=BTCUSDT&limit=1" | jq .result'
+
+node --check index.js
