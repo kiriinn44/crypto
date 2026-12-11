@@ -4,11 +4,28 @@
 require('dotenv').config();
 const express = require('express');
 const app = express();
-app.use((req,res,next)=>{ res.header('Access-Control-Allow-Origin','*'); res.header('Access-Control-Allow-Headers','*'); next(); });
+app.set('trust proxy', 1); // <-- Tambahin ini! 1 baris doang!
+const cors = require('cors');
+const rateLimit = require('express-rate-limit'); // <-- 1. Import!
+// CORS! Cuma 2 web ini yang boleh!
+app.use(cors({
+  origin: ["https://suwegi.my.id", "https://crypto.suwegi.my.id", "http://localhost:3000"],
+  methods: ["GET", "POST", "OPTIONS"],
+}));
 app.use(express.json());
 app.use(express.static(require('path').join(__dirname,'public')));
 const PORT = process.env.PORT || 3000;
 const sleep = (ms)=> new Promise(r=>setTimeout(r,ms));
+// RATE LIMIT! Max 120 per menit!
+const limiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 120,
+  message: { ok: false, error: "Kebanyakan bro! Tunggu 1 menit!" },
+  standardHeaders: true,
+});
+app.use("/api/", limiter); // <-- Pasang di sini! Di atas! Jangan di bawah!
+
+
 async function fetchJsonSafe(url, ua='SUWEGI-V326'){
   const r = await fetch(url, { headers:{'Accept':'application/json','User-Agent':ua} });
   const t = await r.text();
@@ -21,7 +38,6 @@ let priceUpdatedAt = { bybit:{}, binance:{}, okx:{} };
 let walls = { bybitWalls:{}, binanceWalls:{}, okxWalls:{} };
 let ping = { bybit:0, binance:0, okx:0 };
 let hist = {};
-
 function updatePrice(exchange, sym, rawPrice){
   const price = parseFloat(rawPrice);
   if(!Number.isFinite(price)||price<=0) throw new Error("Invalid price in orderbook response");
@@ -251,6 +267,7 @@ app.get('/api/kline', async (req,res)=>{ try{
   });
   res.json(out);
 }catch(e){ res.status(502).json({error:'kline gagal', detail:e.message}); } });
+
 // BARU! Web cuma jadi PEMBACA! Bukan PENYIMPAN!
 // GAK ADA SATPAM! GAK ADA GUDANG! Satpam + Gudang udah pindah ke Penampung!
 // Kalo ada pengunjung minta /api/saham, kita ngintip ke Penampung, terus kasih ke pengunjung!
