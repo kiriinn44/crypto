@@ -1,7 +1,0 @@
-.hamburger{width:34px;height:34px;border:1px solid rgba(255,255,255,.09);border-radius:8px;background:rgba(255,255,255,.04);color:#fff;font-size:18px;display:grid;place-items:center;cursor:pointer}
-.mobile-menu{position:absolute;top:52px;right:12px;width:200px;background:#121e1b;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:8px;display:none;flex-direction:column;gap:6px;z-index:200;box-shadow:0 12px 30px rgba(0,0,0,.7)}
-.mobile-menu.open{display:flex;animation:pop .15s ease}
-@keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
-.mobile-menu a{padding:10px 12px;border-radius:8px;color:#7a8f8b;font-size:12px;font-weight:700;background:rgba(255,255,255,.04);text-decoration:none}
-.mobile-menu a:hover{background:rgba(0,255,136,.12);color:#e8f5f0}
-.mobile-menu a.active{color:#00ff88;background:rgba(0,255,136,.12);border:1px solid rgba(0,255,136,.22)}
